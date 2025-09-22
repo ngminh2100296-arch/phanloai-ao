@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bảng điều khiển - Phân loại áo</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background:#f7f9fc; color:#222; }
+    .card { background: #fff; padding: 18px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 12px; }
+    h1 { margin: 0 0 8px 0; font-size: 20px; color:#003366; }
+    .counts { display:flex; gap:12px; margin-top:12px; }
+    .count { flex:1; padding:12px; border-radius:6px; background:#f4f6fb; text-align:center; }
+    .label-last{ font-size:18px; font-weight:700;}
+    .ts { font-size:12px; color:#666; }
+  </style>
+  <!-- Pusher JS -->
+  <script src="https://js.pusher.com/8.0/pusher.min.js"></script>
+</head>
+<body>
+  <div class="card">
+    <h1>Dashboard - Hệ thống phân loại áo</h1>
+    <div>Trạng thái kết nối: <span id="conn-status">Đang kết nối...</span></div>
+  </div>
+
+  <div class="card">
+    <div class="label-last">Loại áo gần nhất: <span id="last-label">—</span></div>
+    <div class="ts" id="last-time">—</div>
+  </div>
+
+  <div class="card">
+    <h2>Thống kê</h2>
+    <div class="counts">
+      <div class="count">
+        <div>Áo sọc dọc</div>
+        <div id="count-doc" style="font-size:24px;font-weight:700">0</div>
+      </div>
+      <div class="count">
+        <div>Áo sọc ngang</div>
+        <div id="count-ngang" style="font-size:24px;font-weight:700">0</div>
+      </div>
+      <div class="count">
+        <div>Áo trơn</div>
+        <div id="count-tron" style="font-size:24px;font-weight:700">0</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ⚠️ Thay bằng key & cluster của bạn (lấy trên dashboard Pusher)
+    const PUSHER_KEY = "YOUR_KEY";
+    const PUSHER_CLUSTER = "YOUR_CLUSTER";
+
+    Pusher.logToConsole = false;
+
+    const pusher = new Pusher(PUSHER_KEY, { cluster: PUSHER_CLUSTER });
+
+    const channel = pusher.subscribe('shirt-channel');
+
+    const connStatus = document.getElementById('conn-status');
+    pusher.connection.bind('connected', () => {
+      connStatus.innerText = 'Đã kết nối';
+      connStatus.style.color = 'green';
+    });
+    pusher.connection.bind('disconnected', () => {
+      connStatus.innerText = 'Ngắt kết nối';
+      connStatus.style.color = 'red';
+    });
+
+    channel.bind('shirt-detected', function(data) {
+      const mapLabel = {
+        "soc_doc": "Áo sọc dọc",
+        "soc_ngang": "Áo sọc ngang",
+        "ao_tron": "Áo trơn"
+      };
+      document.getElementById('last-label').innerText = mapLabel[data.label] || data.label;
+      document.getElementById('count-doc').innerText = data.count_doc;
+      document.getElementById('count-ngang').innerText = data.count_ngang;
+      document.getElementById('count-tron').innerText = data.count_tron;
+      const t = new Date(data.timestamp * 1000);
+      document.getElementById('last-time').innerText = 'Cập nhật: ' + t.toLocaleString();
+    });
+
+    channel.bind('counter-reset', function(data) {
+      document.getElementById('count-doc').innerText = data.count_doc;
+      document.getElementById('count-ngang').innerText = data.count_ngang;
+      document.getElementById('count-tron').innerText = data.count_tron;
+      document.getElementById('last-label').innerText = '—';
+      document.getElementById('last-time').innerText = 'Reset lúc ' + new Date(data.timestamp*1000).toLocaleString();
+    });
+  </script>
+</body>
+</html>
